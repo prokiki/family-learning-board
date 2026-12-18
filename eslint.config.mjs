@@ -12,6 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local content-generation / scratch space outside the product app:
+    "tmp/**",
+    "output/**",
+    "outputs/**",
+    "**/.local/**",
+    "**/.venv/**",
+    "**/.venv-*/**",
   ]),
 ]);
 

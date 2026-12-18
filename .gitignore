@@ -23,6 +23,12 @@
 # misc
 .DS_Store
 *.pem
+.local/
+.venv/
+.venv-*/
+/tmp/
+/output/
+/outputs/
 
 # debug
 npm-debug.log*

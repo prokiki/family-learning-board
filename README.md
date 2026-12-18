@@ -2,6 +2,17 @@
 
 面向小学生家庭的作业协同 Web App。家长整理任务，孩子在 iPad 上大字查看、点按反馈，家长端实时同步。
 
+## 仓库边界
+
+这个仓库只承载“家庭学习看板”产品本身，包括：
+
+- `src/` 应用代码
+- `public/` 静态资源
+- `supabase/` 数据库结构与迁移
+- `docs/` 产品说明与截图
+
+本仓库不保存与家庭学习看板无关的内容产物、实验脚本或本地虚拟环境。
+
 ## 项目截图
 
 | 首页入口 | 家长端 | 孩子端 |
@@ -21,7 +32,7 @@
 - 孩子端番茄钟计时器（专注 20 分钟 + 休息 5 分钟）
 - 老师图片资料全屏滑动查看
 - 学科优先级排序（语文→数学→英语）
-- 访问保护：密码门 + board_id 数据隔离
+- 家长端首页入口验证密码，应用按 `board_id` 筛选看板数据（见[访问保护](#访问保护)）
 - PWA 支持，iPad 桌面图标直达孩子端
 
 ## 技术栈
@@ -34,13 +45,7 @@
 
 ## 环境变量
 
-先复制模板文件：
-
-```bash
-cp .env.example .env.local
-```
-
-`.env.local` 需要填写：
+在项目根目录创建 `.env.local`，按下面的示例填写。已有该文件时只补充缺失项，保留原有配置。请勿提交真实凭据。
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
@@ -53,8 +58,8 @@ BOARD_PASSWORD=your_access_password
 
 - `NEXT_PUBLIC_SUPABASE_URL`：Supabase 项目的 Project URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`：前端公开 key，可使用 anon public key 或新版 publishable key
-- `NEXT_PUBLIC_DEFAULT_BOARD_ID`：私有看板 ID，设一个不容易猜到的值
-- `BOARD_PASSWORD`：访问私有看板的密码（首页输入密码才能进入）
+- `NEXT_PUBLIC_DEFAULT_BOARD_ID`：默认看板 ID，浏览器可见，请勿用作密钥
+- `BOARD_PASSWORD`：从首页进入家长端时使用的密码
 
 ## Supabase 初始化
 
@@ -110,7 +115,7 @@ npm install
 
 2. 配置 `.env.local`
 
-参考上面的环境变量说明填写 Supabase URL 和公开 key。
+按[环境变量](#环境变量)一节配置 Supabase、默认看板 ID 和家长端入口密码。
 
 3. 启动开发环境
 
@@ -192,15 +197,9 @@ npm run dev
 
 导入预览支持 AI 智能解析作业文字，可在家长端顶栏「⚙ AI 设置」中配置。
 
-### 支持的服务商
+### 服务商与模型
 
-| 服务商 | 可用模型 |
-|---------|----------|
-| OpenAI | GPT-4o Mini, GPT-4o, GPT-4.1 Mini, GPT-4.1 |
-| Anthropic (Claude) | Claude Sonnet 4, Claude Haiku 3 |
-| DeepSeek | DeepSeek Chat, DeepSeek Reasoner |
-| 智谱 AI (GLM) | GLM-4 Flash, GLM-4 Plus |
-| 通义千问 (Qwen) | Qwen Turbo, Qwen Plus, Qwen Max |
+设置界面的选项见 [AI 服务商与模型列表](src/lib/ai-providers.ts)。实际可用的模型取决于服务商和账号权限。
 
 ### 配置方式
 
@@ -211,20 +210,17 @@ npm run dev
 5. （可选）填写 AI 人设描述，定义 AI 生成内容的语气和风格
 6. 保存即可
 
-API Key 存储在 Supabase 数据库中，前端仅显示脱敏值。所有 AI 调用走服务端 API Route，不暴露在浏览器中。
+通过设置界面保存的 API Key 存在 Supabase 的 `ai_config` 表中。配置读取接口返回脱敏值。保存真实密钥前，请先核实该表和配置接口的访问权限。
 
 如果不想用界面配置，也可以在 Vercel 环境变量中设置 `OPENAI_API_KEY` 作为 fallback。
 
 ## 访问保护
 
-项目采用 **孩子看板直达 + 家长端密码验证 + board_id 隔离** 方案：
+- 孩子可从首页或 iPad 桌面图标直接进入 `/child`，无参数时使用默认看板 ID。
+- 从首页进入家长端时，验证 `BOARD_PASSWORD` 成功后会写入有效期为 90 天的 HttpOnly Cookie。当前家长端页面和周报页面本身未校验该 Cookie。
+- 应用按 `board_id` 筛选数据。此筛选无法代替服务端授权检查。
 
-- **孩子看板**：首页可直接进入，适合家里固定设备使用
-- **家长端**：首页点击后输入密码进入，验证成功后写入 httpOnly cookie（90 天有效）
-- **board_id**：任务、图片资料、AI 配置等数据继续按 board 隔离
-- **PWA**：iPad 桌面图标直接打开 `/child`，无参数时自动使用环境变量中的私有 board_id
-
-密码通过 `BOARD_PASSWORD` 环境变量设置。
+仓库中的任务、附件和 AI 配置表迁移包含宽松的行级安全策略。使用真实家庭数据前，请核对部署环境的接口授权、[Supabase 表权限和行级安全策略](https://supabase.com/docs/guides/api/securing-your-api)以及附件存储权限。
 
 ## 部署到 Vercel
 
